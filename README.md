@@ -1,5 +1,5 @@
-# Step 1: one reviewer
+# Step 2: three reviewers at once
 
-**What you're covering:** an agent is just "input in, typed output out". You build it from the `ChatClient` you already know, and you get a Java record back instead of text you have to parse.
+**The problem from step 1:** one reviewer gives almost every talk a 5. One opinion isn't enough to decide anything.
 
-**What to notice:** it gives almost every talk a 5. One reviewer isn't enough, and that's what step 2 fixes.
+**What you're covering:** agents can work together. Two more reviewers join, each with its own question, and Spring AI Agent runs all three at the same time. It waits for every review and hands them back together.

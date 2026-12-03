@@ -14,17 +14,29 @@ public class Application {
 	}
 
 	@Bean
-	ApplicationRunner reviewFiveTalks(Talks talks, Agent<String, Review> trackFitReviewer) {
+	ApplicationRunner reviewOneTalk(Talks talks, Agent<Talk, Panel> committee) {
 		return args -> {
-			for (Talk talk : talks.all().subList(0, 5)) {
-				Review review = trackFitReviewer.result(talk.toPrompt()).output();
+			int index = args.containsOption("talk") ? Integer.parseInt(args.getOptionValues("talk").getFirst()) : 0;
+			Talk talk = talks.get(index);
 
-				IO.println(review.score() + "/5  " + talk.title() + " [" + talk.track() + "]");
-				IO.println("  + " + review.strength());
-				IO.println("  - " + review.concern());
-				IO.println();
-			}
+			long start = System.currentTimeMillis();
+			Panel panel = committee.result(talk).output();
+			long seconds = (System.currentTimeMillis() - start) / 1000;
+
+			IO.println("Talk: " + talk.title() + " [" + talk.track() + "]");
+			IO.println();
+			print("Track fit", panel.trackFit());
+			print("Audience", panel.audience());
+			print("Title", panel.title());
+			IO.println("Average: %.1f/5 (the panel took %ds)".formatted(panel.averageScore(), seconds));
 		};
+	}
+
+	private static void print(String reviewer, Review review) {
+		IO.println(reviewer + ": " + review.score() + "/5");
+		IO.println("  + " + review.strength());
+		IO.println("  - " + review.concern());
+		IO.println();
 	}
 
 }
