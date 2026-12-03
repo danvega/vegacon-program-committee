@@ -383,5 +383,12 @@
     "level": "ADVANCED",
     "format": "TALK",
     "track": "JAVA"
+  },
+  {
+    "title": "Some lessons from Spring",
+    "description": "Lessons from ten years of building Spring apps: what I'd keep, what I'd drop, and a few mistakes I made along the way.",
+    "level": "INTERMEDIATE",
+    "format": "TALK",
+    "track": "SPRING"
   }
 ]

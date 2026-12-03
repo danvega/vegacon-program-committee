@@ -22,20 +22,22 @@ class ProgramCommitteeTests {
 		// Each reply waits until all three reviewers have asked. Run one at a time, this would time out.
 		CountDownLatch allAsking = new CountDownLatch(3);
 		ScriptedChatModel model = new ScriptedChatModel()
-			.replyWhen("does this talk belong in the track", waitFor(allAsking, review(5, "Right track")))
-			.replyWhen("get real value from this talk", waitFor(allAsking, review(4, "Useful")))
-			.replyWhen("pick this session from the schedule", waitFor(allAsking, review(3, "Plain title")));
+			.replyWhen("does this talk belong in the track", waitFor(allAsking, review(4, "Right track")))
+			.replyWhen("get real value from this talk", waitFor(allAsking, review(3, "Useful")))
+			.replyWhen("pick this session from the schedule", waitFor(allAsking, review(2, "Plain title")));
 
-		Panel panel = committee(model).result(talk).output();
+		Decision decision = committee(model).result(talk).output();
+		Panel panel = decision.panel();
 
 		assertThat(panel.trackFit().strength()).isEqualTo("Right track");
 		assertThat(panel.audience().strength()).isEqualTo("Useful");
 		assertThat(panel.title().strength()).isEqualTo("Plain title");
-		assertThat(panel.averageScore()).isEqualTo(4.0);
+		assertThat(panel.averageScore()).isEqualTo(3.0);
+		assertThat(decision.verdict()).isEqualTo(Verdict.ORGANIZER_DECIDES);
 		assertThat(model.getPrompts()).hasSize(3);
 	}
 
-	private static Agent<Talk, Panel> committee(ScriptedChatModel model) {
+	private static Agent<Talk, Decision> committee(ScriptedChatModel model) {
 		Reviewers reviewers = new Reviewers();
 		return new ProgramCommittee().committee(reviewers.trackFitReviewer(ChatClient.builder(model)),
 				reviewers.audienceReviewer(ChatClient.builder(model)),

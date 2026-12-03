@@ -14,21 +14,20 @@ public class Application {
 	}
 
 	@Bean
-	ApplicationRunner reviewOneTalk(Talks talks, Agent<Talk, Panel> committee) {
+	ApplicationRunner reviewOneTalk(Talks talks, Agent<Talk, Decision> committee) {
 		return args -> {
 			int index = args.containsOption("talk") ? Integer.parseInt(args.getOptionValues("talk").getFirst()) : 0;
 			Talk talk = talks.get(index);
 
-			long start = System.currentTimeMillis();
-			Panel panel = committee.result(talk).output();
-			long seconds = (System.currentTimeMillis() - start) / 1000;
+			Decision decision = committee.result(talk).output();
 
 			IO.println("Talk: " + talk.title() + " [" + talk.track() + "]");
 			IO.println();
-			print("Track fit", panel.trackFit());
-			print("Audience", panel.audience());
-			print("Title", panel.title());
-			IO.println("Average: %.1f/5 (the panel took %ds)".formatted(panel.averageScore(), seconds));
+			print("Track fit", decision.panel().trackFit());
+			print("Audience", decision.panel().audience());
+			print("Title", decision.panel().title());
+			IO.println("Average: %.1f/5".formatted(decision.panel().averageScore()));
+			IO.println("Chair:   " + decision.verdict());
 		};
 	}
 

@@ -1,5 +1,5 @@
-# Step 2: three reviewers at once
+# Step 3: the chair decides
 
-**The problem from step 1:** one reviewer gives almost every talk a 5. One opinion isn't enough to decide anything.
+**The problem from step 2:** you have three reviews and an average, but nobody decides anything.
 
-**What you're covering:** agents can work together. Two more reviewers join, each with its own question, and Spring AI Agent runs all three at the same time. It waits for every review and hands them back together.
+**What you're covering:** not every step in an agent needs AI. The chair is plain Java with no model call. It's just a rule, so it's free, instant, and gives the same answer every time.
