@@ -1,9 +1,13 @@
 package dev.danvega.committee;
 
+import java.io.File;
 import java.util.List;
 
 import org.springframework.ai.agent.Agent;
 import org.springframework.ai.agent.SelectionPolicy;
+import org.springframework.ai.agent.checkpoint.CheckpointFeature;
+import org.springframework.ai.agent.checkpoint.CheckpointStore;
+import org.springframework.ai.agent.checkpoint.FileCheckpointStore;
 import org.springframework.ai.agent.graph.GraphAgent;
 import org.springframework.ai.agent.graph.builtins.AgentNodes;
 import org.springframework.ai.graph.Graph;
@@ -15,8 +19,13 @@ import org.springframework.context.annotation.Configuration;
 public class ProgramCommittee {
 
 	@Bean
-	Agent<Talk, Decision> committee(Agent<String, Review> trackFitReviewer, Agent<String, Review> audienceReviewer,
-			Agent<String, Review> titleReviewer) {
+	CheckpointStore checkpointStore() {
+		return new FileCheckpointStore(new File("checkpoints"));
+	}
+
+	@Bean
+	Agent<Talk, Verdict> committee(Agent<String, Review> trackFitReviewer, Agent<String, Review> audienceReviewer,
+			Agent<String, Review> titleReviewer, CheckpointStore checkpointStore) {
 
 		Node<String, List<Review>> panel = AgentNodes.parallel("panel",
 				List.of(AgentNodes.subAgent("trackFit", trackFitReviewer),
@@ -30,23 +39,18 @@ public class ProgramCommittee {
 			.action(Chair::decide)
 			.build();
 
-		// An assembly line of steps that run in order: a Talk goes in, a Decision comes out
-		Graph<Talk, Decision> graph = Graph.sequence()
-			// What goes in at the start of the line
-			.inputType(Talk.class)
-			// Talk -> String: the text the reviewers read. Plain Java, no model call
-			.transform(Talk::toPrompt)
-			// String -> List<Review>: the parallel node, three reviewers read it at the same time
-			.then(panel)
-			// List<Review> -> Panel: reviews come back in the order the reviewers were declared
-			.transform(reviews -> new Panel(reviews.get(0), reviews.get(1), reviews.get(2)))
-			// Panel -> Decision: the chair decides
-			.then(chair)
-			// Turn the steps into a graph
-			.build();
+		Node<Decision, Verdict> organizer = AgentNodes.interrupt("organizer", Decision.class, Verdict.class,
+				decision -> decision);
 
-		// The whole line becomes one agent: give it a Talk, get a Decision
-		return GraphAgent.builder(graph).build();
+		// Edges are tried in the order they are added.
+		Graph<Talk, Verdict> graph = Graph.builder().inputType(Talk.class).outputType(Verdict.class).build(g -> g
+			.transformingEdge(g.start, panel, Talk::toPrompt)
+			.transformingEdge(panel, chair, reviews -> new Panel(reviews.get(0), reviews.get(1), reviews.get(2)))
+			.conditionalEdge(chair, organizer, decision -> decision.verdict() == Verdict.ORGANIZER_DECIDES)
+			.transformingEdge(chair, g.end, Decision::verdict)
+			.edge(organizer, g.end));
+
+		return GraphAgent.builder(graph).enable(new CheckpointFeature(checkpointStore)).build();
 	}
 
 }
