@@ -1,0 +1,15 @@
+spring:
+  application:
+    name: vegacon-program-committee
+  main:
+    banner-mode: off
+  ai:
+    openai:
+      chat:
+        api: responses
+      responses:
+        model: gpt-6.2-astra
+
+logging:
+  level:
+    root: warn
